@@ -1,0 +1,27 @@
+# Belongs in Mintsjeuh/partitura-downloads as .github/workflows/publish.yml.
+# Partitura's own pipeline hands over the files of a new version on a branch such as
+# incoming/v0.2.0. This makes a release of them and removes the branch.
+name: publish
+on:
+  push:
+    branches: ["incoming/v*"]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${GITHUB_REF_NAME#incoming/}"
+          version="${tag#v}"
+          test -f "files/partitura-$version-setup.exe"
+          test -f "files/partitura-$version-linux-x86_64"
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" files/* --target main --title "Partitura $version" \
+              --notes "Windows: download partitura-$version-setup.exe en open het."
+          fi
+          git push origin --delete "$GITHUB_REF_NAME"
